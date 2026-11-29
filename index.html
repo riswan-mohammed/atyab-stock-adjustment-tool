@@ -546,13 +546,46 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   /* ---------- pick the rows of the chosen branch ---------- */
   function key(n){return String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+  /* Known branches: every spelling used in the manual file and in the SOFTWEAR report (same list as the Stock Difference tab) */
+  var BRANCH_ALIASES=[
+    ['MAHARJAN'],
+    ['KHADASIYA','KHADISIYA','KHADISIYAH'],
+    ['OLAYA'],
+    ['DUBA','DUBA ROAD'],
+    ['MUROOJ'],
+    ['DHAHAL-1','DHAKHAL-1'],
+    ['DHAHAL-2','DHAKHAL-2'],
+    ['SHIFA'],
+    ['SANABEL'],
+    ['HAMRA'],
+    ['FRYO','FRYO KHADISIYA'],
+    ['ARJAN','AL ARJAN'],
+    ['HAQAL','HAQL'],
+    ['DOMA','DUMATH AL JANDAL'],
+    ['SAKAKA','SAKKAKA'],
+    ['SHR-SAKAKA','SAKAKA SHARALAM'],
+    ['DAMAM','MAZRUIYAH (DAMAM)']
+  ];
+  function aliasGroup(b){
+    for(var i=0;i<BRANCH_ALIASES.length;i++){
+      if(BRANCH_ALIASES[i].some(function(a){return key(a)===b}))return BRANCH_ALIASES[i];
+    }
+    return null;
+  }
   function autoPickSW(){
     if(!sw||!sw.multi)return;
     var b=key($('branch').value),sel=$('swbranch');
     if(!b)return;
-    var hit=sw.branches.filter(function(x){return key(x.name)===b})[0]
-      ||sw.branches.filter(function(x){var k=key(x.name);return k&&(k.indexOf(b)>-1||b.indexOf(k)>-1)})[0];
-    if(hit)sel.value=String(hit.idx);
+    var hit,g=aliasGroup(b);
+    if(g){
+      /* known branch: only its own spellings count, never a partial match with another branch */
+      hit=sw.branches.filter(function(x){var k=key(x.name);return g.some(function(a){return key(a)===k})})[0];
+    }else{
+      /* unknown branch name: exact match on the cleaned name, nothing looser */
+      hit=sw.branches.filter(function(x){return key(x.name)===b})[0];
+    }
+    /* no match: clear the choice so an old branch column is never reused by mistake */
+    sel.value=hit?String(hit.idx):'';
   }
   var noUnit=0;     // items left out because the manual file has no unit for them
   var skipped={};   // codes with a blank quantity in the chosen branch column (menu items)
