@@ -105,7 +105,9 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .chip.neg{background:var(--neg-soft);color:var(--neg)}
 .chip.zero{color:var(--muted);font-weight:400}
 .pos{color:var(--pos)} .neg{color:var(--neg)} .zero{color:var(--muted)}
-.tag{display:inline-block;font-size:12px;background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:2px 8px}
+.tag{display:inline-block;font-size:12px;background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:2px 8px;margin:1px 4px 1px 0;white-space:normal}
+.tag.info{background:var(--accent-soft);color:var(--accent)}
+.stk td.chk{min-width:200px;max-width:420px}
 .msg{padding:10px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:500}
 .empty{padding:32px 16px;color:var(--muted);text-align:center}
 .dl{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
@@ -268,6 +270,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
         <select id="swbranch"><option value="">Upload the SOFTWEAR report first</option></select>
       </label>
       <label class="chk" for="onlydiff"><input type="checkbox" id="onlydiff"> Leave out items with no difference in the download</label>
+      <label class="chk" for="nt" id="nt-wrap" hidden><input type="checkbox" id="nt" checked> Non-Tabuk rules (6 items cleared to zero, 5 items adjusted)</label>
     </div>
     <div id="notice" style="margin-top:12px" hidden></div>
   </section>
@@ -587,6 +590,48 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     /* no match: clear the choice so an old branch column is never reused by mistake */
     sel.value=hit?String(hit.idx):'';
   }
+  /* ---------- non-Tabuk rules ---------- */
+  var NT_KEYS=['HAQAL','DOMA','SAKAKA','SHR-SAKAKA','DAMAM'];
+  /* items that are not uploaded for these branches (their difference feeds the adjusted items below) */
+  var NT_SKIP={'0308':1,'0109':1,'0298':1,'0299':1,'0297':1,'0307':1};
+  /* adjusted items: difference = Manual - SOFTWEAR + sum of (source difference / d * m) */
+  var NT_ADJ={
+    '0129':[{c:'0298',l:'TOOM NORMAL'},{c:'0299',l:'TOOM SPICY'}],
+    '0112':[{c:'0109',l:'BROAST COATING',d:12,m:2},{c:'0308',l:'TWISTER COATING',d:6.75,m:0.3}],
+    '0111':[{c:'0109',l:'BROAST COATING',d:12,m:7},{c:'0308',l:'TWISTER COATING',d:6.75,m:5}],
+    '0110':[{c:'0109',l:'BROAST COATING',d:12,m:3},{c:'0308',l:'TWISTER COATING',d:6.75,m:1}],
+    '0229':[{c:'0308',l:'TWISTER COATING',d:6.75,m:0.45}]
+  };
+  var NT_NEEDED={};
+  Object.keys(NT_SKIP).forEach(function(c){NT_NEEDED[c]=1;});
+  Object.keys(NT_ADJ).forEach(function(c){NT_NEEDED[c]=1;});
+  function isNT(name){
+    var b=key(name);if(!b)return false;
+    var g=aliasGroup(b);if(!g)return false;
+    return NT_KEYS.some(function(k){return aliasGroup(key(k))===g;});
+  }
+  function ntOn(){return isNT($('branch').value)&&$('nt').checked;}
+  function termTxt(t){return t.d?'('+t.l+' Manual ÷ '+t.d+' × '+t.m+')':t.l+' Manual';}
+  function applyNT(){
+    var idx={};result.forEach(function(r){idx[r.code]=r;});
+    /* adjusted items: Manual - SOFTWEAR + converted MANUAL stock of the coating powders / TOOM trays */
+    Object.keys(NT_ADJ).forEach(function(code){
+      var r=idx[code];if(!r)return;
+      var adj=0;
+      NT_ADJ[code].forEach(function(t){var sr=idx[t.c];var mq=sr?sr.man:0;adj+=t.d?(mq/t.d)*t.m:mq;});
+      r.nt={terms:NT_ADJ[code]};
+      r.calc='Manual − SOFTWEAR + '+NT_ADJ[code].map(termTxt).join(' + ');
+      r.diff=r4(r.diff+adj);
+    });
+    /* the six converted items: difference is always minus the system stock (Manual is not used); no system stock = hidden */
+    Object.keys(NT_SKIP).forEach(function(code){
+      var r=idx[code];if(!r)return;
+      r.zero=true;r.remark='';
+      r.diff=r4(-r.sys)||0;
+      r.calc='− SOFTWEAR stock (Manual not used)';
+      if(r.diff===0)r.hide=true;
+    });
+  }
   var noUnit=0;     // items left out because the manual file has no unit for them
   var skipped={};   // codes with a blank quantity in the chosen branch column (menu items)
   function swRows(){
@@ -601,7 +646,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       var v=r.vals[col];
       if(v===null||v===undefined||txt(v)===''){skipped[r.code]=1;return;}   /* blank quantity = menu item, ignored */
       var u=unitMap[r.code]||'';
-      if(!u){noUnit++;return;}   /* no unit in the manual file = not a stock item here, left out */
+      if(!u&&!(ntOn()&&NT_NEEDED[r.code])){noUnit++;return;}   /* no unit in the manual file = not a stock item here, left out (except items the non-Tabuk rules need) */
       var su=(sw.unitCol>-1)?normUnit(r.vals[sw.unitCol]):'';
       out.push({code:r.code,name:r.name,unit:su||u,sys:num(v)});
     });
@@ -636,6 +681,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       result.push({code:m.code,name:e.name,unit:e.unit,sys:0,man:e.qty,diff:r4(e.qty),
         remark:skipped[m.code]?'No quantity in SOFTWEAR for this branch, system taken as 0':'Not in SOFTWEAR report, system taken as 0'});
     });
+    if(ntOn())applyNT();
   }
 
   /* ---------- render ---------- */
@@ -648,6 +694,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function renderCore(){
     var res=$('result'),dl=$('download'),info=$('dlinfo'),notice=$('notice');
     notice.hidden=true;
+    $('nt-wrap').hidden=!isNT($('branch').value);
     compute();
     if(!result.length){
       res.hidden=true;dl.disabled=true;
@@ -660,12 +707,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       return;
     }
     res.hidden=false;
-    var nd=result.filter(function(r){return r.diff!==0}).length;
+    var up=result.filter(function(r){return !r.hide}),nhid=result.length-up.length;
+    var nd=up.filter(function(r){return r.diff!==0}).length;
     var nr=result.filter(function(r){return r.remark}).length;
     var swr=swRows(),swn=swr.length;
     $('stats').innerHTML='';
-    var nneg=result.filter(function(r){return r.diff<0}).length,npos=result.filter(function(r){return r.diff>0}).length;
-    [[result.length,'items in the sheet',''],[nd,'with a difference',''],[nneg,'short (system higher)','neg'],[npos,'over (count higher)','pos'],[nr,'need a check','warn']].forEach(function(p){
+    var nneg=up.filter(function(r){return r.diff<0}).length,npos=up.filter(function(r){return r.diff>0}).length;
+    [[up.length,'items in the sheet',''],[nd,'with a difference',''],[nneg,'short (system higher)','neg'],[npos,'over (count higher)','pos'],[nr,'need a check','warn']].forEach(function(p){
       var d=document.createElement('div');d.className='stat '+(p[2]||'');
       var b=document.createElement('b');b.textContent=p[0];var s=document.createElement('span');s.textContent=p[1];
       d.appendChild(b);d.appendChild(s);$('stats').appendChild(d);
@@ -678,13 +726,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       notice.hidden=false;
     }
     dl.disabled=false;
-    info.textContent=$('branch').value+' · '+(($('onlydiff').checked)?nd:result.length)+' rows in the download'+(noUnit?' · '+noUnit+' items without a unit in the manual file left out':'');
+    info.textContent=$('branch').value+' · '+(($('onlydiff').checked)?nd:up.length)+' rows in the download'+(nhid?' · '+nhid+' hidden (no system stock)':'')+(noUnit?' · '+noUnit+' items without a unit in the manual file left out':'');
     drawTable();
   }
   function drawTable(){
     var q=$('q').value.trim().toLowerCase();
     var tb=$('tbody');tb.innerHTML='';
     var shown=result.filter(function(r){
+      if(r.hide)return false;
       if(filter==='diff'&&r.diff===0)return false;
       if(filter==='remark'&&!r.remark)return false;
       if(q&&(r.code.toLowerCase().indexOf(q)<0&&r.name.toLowerCase().indexOf(q)<0))return false;
@@ -698,8 +747,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       function cell(t,c){var td=document.createElement('td');td.textContent=t;if(c)td.className=c;tr.appendChild(td);return td;}
       cell(r.code,'code');var nc=cell(r.name);var mu=document.createElement('small');mu.className='mu';mu.textContent=r.unit;nc.appendChild(mu);cell(r.unit);cell(fmt(r.sys),'n');cell(fmt(r.man),'n');
       var d=cell('','n diff');var chip=document.createElement('span');chip.className='chip '+(r.diff>0?'pos':r.diff<0?'neg':'zero');chip.textContent=(r.diff>0?'+':'')+fmt(r.diff);d.appendChild(chip);
-      var rc=document.createElement('td');
-      if(r.remark){var t=document.createElement('span');t.className='tag';t.textContent=r.remark;rc.appendChild(t);}
+      var rc=document.createElement('td');rc.className='chk';
+      function tag(txt,c){var t=document.createElement('span');t.className='tag'+(c?' '+c:'');t.textContent=txt;rc.appendChild(t);}
+      if(r.remark)tag(r.remark);
+      if(r.calc)tag(r.calc,'info');
       tr.appendChild(rc);tb.appendChild(tr);
     });
   }
@@ -754,7 +805,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
   wireDrop('drop-manual','file-manual',onManual);
   wireDrop('drop-sw','file-sw',onSW);
-  $('branch').addEventListener('change',function(){autoPickSW();render();});
+  $('branch').addEventListener('change',function(){autoPickSW();$('nt').checked=true;render();});
+  $('nt').addEventListener('change',render);
   $('swbranch').addEventListener('change',render);
   $('onlydiff').addEventListener('change',render);
   $('q').addEventListener('input',drawTable);
@@ -779,19 +831,24 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     /* Sheet 2: VIEWING FILE with every item. Sheet 1: UPLOADING FILE, whose quantity is a formula pointing at the DIFFER column of the viewing sheet, so a correction to MANUAL there flows into the upload sheet. */
     var VN='VIEWING FILE';
     var vrow={};   /* result index -> row number in the viewing sheet */
-    var vaoa=[['ITEM CODE','ITEM NAME','UNIT','SOFTWEAR','MANUAL','DIFFER']];
-    result.forEach(function(r,i){vaoa.push([r.code,r.name,r.unit,r.sys,r.man,r.diff]);vrow[i]=vaoa.length;});
+    var vaoa=[['ITEM CODE','ITEM NAME','UNIT','SOFTWEAR','MANUAL','DIFFER','NOTE']];
+    var vcode={};   /* item code -> row number in the viewing sheet */
+    result.forEach(function(r,i){vaoa.push([r.code,r.name,r.unit,r.sys,r.man,r.diff,r.calc||'']);vrow[i]=vaoa.length;vcode[r.code]=vaoa.length;});
     var wsv=XLSX.utils.aoa_to_sheet(vaoa);
     for(var i=1;i<vaoa.length;i++){
       var n=i+1,cv=wsv['A'+n];if(cv){cv.t='s';cv.z='@';}
-      wsv['F'+n]={t:'n',f:'ROUND(E'+n+'-D'+n+',4)',v:vaoa[i][5]};
+      var rr=result[i-1],f=rr.zero?'ROUND(-D'+n:'ROUND(E'+n+'-D'+n;
+      if(rr.nt){rr.nt.terms.forEach(function(t){var sr=vcode[t.c];if(!sr)return;f+='+'+(t.d?'(E'+sr+'/'+t.d+')*'+t.m:'E'+sr);});}
+      if(rr.hide){wsv['!rows']=wsv['!rows']||[];wsv['!rows'][i]={hidden:true};}
+      wsv['F'+n]={t:'n',f:f+',4)',v:vaoa[i][5]};
     }
-    wsv['!cols']=[{wch:12},{wch:50},{wch:10},{wch:14},{wch:14},{wch:14}];
-    wsv['!autofilter']={ref:'A1:F'+vaoa.length};
+    wsv['!cols']=[{wch:12},{wch:50},{wch:10},{wch:14},{wch:14},{wch:14},{wch:80}];
+    wsv['!autofilter']={ref:'A1:G'+vaoa.length};
 
     var aoa=[['ITEM CODE','ITEM NAME','UNIT','QUANTITY']];   /* values only, used for the copy-paste fallback */
     var ref=[];
     result.forEach(function(r,i){
+      if(r.hide)return;
       if($('onlydiff').checked&&r.diff===0)return;
       aoa.push([r.code,r.name,r.unit,r.diff]);ref.push(vrow[i]);
     });
