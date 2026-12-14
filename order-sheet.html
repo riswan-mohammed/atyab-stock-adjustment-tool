@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order Sheet Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f2f5f8; --surface:#ffffff; --surface2:#edf1f5; --line:#dbe2ea;
+  --fg:#14202b; --muted:#5a6a7b; --accent:#0e6b73; --accent-fg:#ffffff; --accent-soft:#dcf0f1;
+  --pos:#0b7a3e; --pos-soft:#dff3e7; --neg:#b3261e; --neg-soft:#fbe4e2; --warn:#8a5a00; --warn-soft:#fbeccb;
+  --shadow:0 1px 2px rgba(16,32,44,.06),0 6px 18px rgba(16,32,44,.05);
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d131a; --surface:#16202a; --surface2:#1e2a37; --line:#2a3745;
+  --fg:#e6ecf3; --muted:#93a1b3; --accent:#4cc3cc; --accent-fg:#06262a; --accent-soft:#143a3f;
+  --pos:#5fd28b; --pos-soft:#123522; --neg:#ff8a80; --neg-soft:#3b1a18; --warn:#f2c35c; --warn-soft:#3a2e12;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d131a; --surface:#16202a; --surface2:#1e2a37; --line:#2a3745;
+  --fg:#e6ecf3; --muted:#93a1b3; --accent:#4cc3cc; --accent-fg:#06262a; --accent-soft:#143a3f;
+  --pos:#5fd28b; --pos-soft:#123522; --neg:#ff8a80; --neg-soft:#3b1a18; --warn:#f2c35c; --warn-soft:#3a2e12;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.25); color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:110px}
+.hero{background:linear-gradient(135deg,#0e6b73,#073c41);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:22px max(16px,env(safe-area-inset-left,0px)) 64px;color:#fff}
+.hero-in{max-width:1100px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.logo{flex:none;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.logo svg{width:26px;height:26px}
+.back{display:inline-block;margin-bottom:4px;color:#fff;opacity:.85;text-decoration:none;font-size:13px;font-weight:500}
+.back:hover{opacity:1;text-decoration:underline}
+h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:3px 0 0;max-width:72ch;opacity:.88;font-size:13.5px}
+.wrap{max-width:1100px;margin:-40px auto 0;display:flex;flex-direction:column;gap:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;box-shadow:var(--shadow)}
+.card h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.btn{font:inherit;font-weight:600;font-size:14px;border:0;border-radius:10px;padding:10px 18px;min-height:42px;cursor:pointer;background:var(--accent);color:var(--accent-fg);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:filter .15s,opacity .15s}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sec{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.btn.sec:hover:not(:disabled){background:var(--accent-soft);filter:none}
+.btn svg{width:18px;height:18px;flex:none}
+.btn:focus-visible,.mini:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+label.f:first-child{margin-top:0}
+select,textarea{width:100%;font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+select{min-height:42px}
+textarea{min-height:190px;resize:vertical}
+.veh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.veh label{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--surface2);font-weight:600;transition:border-color .15s,background .15s}
+.veh label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.veh label:has(input:disabled){opacity:.5;cursor:not-allowed}
+.veh input{width:20px;height:20px;accent-color:var(--accent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.muted{color:var(--muted);font-size:13px}
+.vnote{min-height:20px;margin-top:8px;font-size:13px;color:var(--neg);font-weight:500}
+.vnote.info{color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;background:var(--surface)}
+.chip b{font-weight:600}
+.vb{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.vb.sep{background:var(--warn-soft);color:var(--warn)}
+.mini{font:inherit;font-size:13px;border:0;background:var(--surface2);color:var(--fg);border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer}
+.mini:hover{background:var(--accent-soft)}
+.mini.x:hover{background:var(--neg-soft);color:var(--neg)}
+.hint{display:flex;gap:12px;align-items:center;color:var(--muted);margin-top:12px}
+.hint svg{flex:none;width:30px;height:30px;color:var(--accent);opacity:.7}
+.dl{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.dl .info{color:var(--muted);font-size:13px;text-align:center;text-wrap:balance}
+.dl .btn{padding:11px 22px}
+/* order sheets: always a white paper look, also in dark mode, so they print correctly */
+.sheet{max-width:780px;margin:0 auto;background:#fff;color:#000;padding:16px;border-radius:10px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.sheet h2{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;color:#000;text-transform:none;letter-spacing:0;font-weight:600}
+.sg{display:flex;gap:24px;align-items:flex-start}
+.sg>.col{flex:1;display:flex;flex-direction:column;gap:18px;min-width:0}
+table.bx{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+table.bx th{border:1px solid #000;padding:6px;font-size:15px;text-transform:uppercase;letter-spacing:.3px;background:#fff;color:#000}
+table.bx td{border:1px solid #000;padding:5px 6px;height:28px;overflow:hidden;word-break:break-word;background:#fff;color:#000}
+table.bx td:nth-child(1){text-align:center}
+table.bx td:nth-child(3){text-align:center}
+.tg{font:inherit;font-size:11px;padding:1px 7px;border-radius:6px;margin-left:4px;background:#eee;color:#000;border:1px solid #999;cursor:pointer}
+.tg.off{background:#ffe9a8}
+@media(max-width:640px){.sg{flex-direction:column}}
+#out{display:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;padding:0}
+  .hero,.dl,#editor{display:none!important}
+  .wrap{margin:0;max-width:none;display:block}
+  #out{display:block!important}
+  .sheet{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0;page-break-after:always;break-after:page}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+  .sg{flex-direction:row!important}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><path d="M8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16"/><path d="M9 12h6M9 16h4"/></svg></div>
+    <div>
+      <a class="back" href="index.html">← Stock Tools</a>
+      <h1>Order Sheet Maker</h1>
+      <p class="sub">Paste each branch’s WhatsApp order, choose its vehicle, then generate printable A4 order sheets. Nothing is uploaded anywhere.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="editor" class="stack">
+    <section class="card" aria-labelledby="h-br">
+      <div class="top">
+        <h2 id="h-br">Branches</h2>
+        <button class="btn sec" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add branch</button>
+      </div>
+      <div class="chips" id="saved"></div>
+      <div class="hint" id="hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M9 9.5V20"/></svg>
+        <div>No branches yet. Tap <b>Add branch</b>, paste the WhatsApp order list, tick a vehicle and save.</div>
+      </div>
+    </section>
+
+    <div class="grid2" id="form" style="display:none">
+      <section class="card">
+        <label class="f" for="br">Branch</label>
+        <select id="br"></select>
+        <label class="f" for="tx">Order list (paste from WhatsApp)</label>
+        <textarea id="tx" placeholder="Pepsi 2&#10;Pepsi 1ltr&#10;Twister chicken 2 kg"></textarea>
+        <label class="f">Vehicle</label>
+        <div class="veh">
+          <label><input type="checkbox" id="v1"> Vehicle 1</label>
+          <label><input type="checkbox" id="v2"> Vehicle 2</label>
+        </div>
+        <div class="vnote" id="vnote"></div>
+        <div class="actions">
+          <button class="btn" id="save">Save branch</button>
+          <button class="btn sec" id="cancel">Cancel</button>
+        </div>
+      </section>
+      <div>
+        <p class="muted" style="margin:0 0 8px">Live preview. Tap the small button in a Qty cell to turn the qty split on or off for that item.</p>
+        <div class="sheet" id="pv"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<div class="dl" id="genBar">
+  <span class="info" id="ginfo">Add at least one branch to generate the sheets.</span>
+  <button class="btn" id="genBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7v-6Z"/></svg>Generate sheets</button>
+</div>
+<div class="dl" id="outBar" hidden>
+  <button class="btn sec" id="back">Back to edit</button>
+  <button class="btn" id="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7v-6Z"/></svg>Print</button>
+</div>
+
+<script>
+var NAMES=["Maharjan","Khadasiya","Olaya","Duba","Murooj","Dhahal 1","Dhahal 2","Shifa","Sanabel","Hamra","Fryo","Arjan"];
+var branches=[],flags={},editId=null;
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function parse(line,split){
+ if(!split)return{n:line,q:""};
+ var m=line.match(/^(.*\S)[\s\-=:]+(\d+(?:\.\d+)?(?:\s*kg)?)$/i);
+ return m?{n:m[1],q:m[2].replace(/\s+/g,"")}:{n:line,q:""};
+}
+function lines(t){return t.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean)}
+function items(t,fl){return lines(t).map(function(l){var s=fl[l]!==false;var p=parse(l,s);p.l=l;p.s=s;return p})}
+function title(n){return n.toUpperCase().replace(/ (\d)$/,"-$1")}
+function box(name,its,edit){
+ var h='<table class="bx"><colgroup><col style="width:11%"><col><col style="width:22%"></colgroup><tr><th colspan="3">'+esc(title(name))+'</th></tr>',r=Math.max(5,its.length);
+ for(var i=0;i<r;i++){
+  var it=its[i];
+  if(it){
+   var b=edit?'<button class="tg'+(it.s?'':' off')+'" data-i="'+i+'" title="Qty split">'+(it.s?'split':'no split')+'</button>':'';
+   h+='<tr><td>'+(i+1)+'</td><td>'+esc(it.n)+'</td><td>'+esc(it.q)+b+'</td></tr>';
+  }else h+='<tr><td></td><td></td><td></td></tr>';
+ }
+ return h+'</table>';
+}
+function preview(){
+ var n=$("br").value,its=items($("tx").value,flags);
+ $("pv").innerHTML='<div class="sg"><div class="col">'+box(n,its,true)+'</div></div>';
+ var tgs=$("pv").querySelectorAll(".tg");
+ for(var i=0;i<tgs.length;i++)tgs[i].onclick=function(){var l=its[+this.dataset.i].l;flags[l]=flags[l]===false;preview()};
+}
+function vnote(){
+ var s=$("br").value==="Shifa";
+ $("v1").disabled=$("v2").disabled=s;
+ if(s){$("v1").checked=$("v2").checked=false}
+ $("vnote").className="vnote"+(s?" info":"");
+ $("vnote").textContent=s?"Shifa is not on either vehicle. It prints on its own separate sheet.":"";
+}
+function renderSaved(){
+ var h="";
+ branches.forEach(function(b){h+='<div class="chip"><b>'+esc(b.name)+'</b><span class="vb'+(b.name==="Shifa"?' sep':'')+'">'+(b.name==="Shifa"?"Separate":"Vehicle "+b.veh)+'</span><button class="mini" data-e="'+b.id+'">Edit</button><button class="mini x" data-d="'+b.id+'" aria-label="Remove '+esc(b.name)+'">✕</button></div>'});
+ $("saved").innerHTML=h;
+ $("hint").hidden=branches.length>0;
+ $("genBtn").disabled=!branches.length;
+ $("addBtn").disabled=branches.length>=NAMES.length;
+ var v1=branches.filter(function(b){return b.veh===1&&b.name!=="Shifa"}).length,
+     v2=branches.filter(function(b){return b.veh===2&&b.name!=="Shifa"}).length,
+     sh=branches.filter(function(b){return b.name==="Shifa"}).length;
+ $("ginfo").textContent=branches.length?
+  branches.length+" branch"+(branches.length>1?"es":"")+" saved · Vehicle 1: "+v1+" · Vehicle 2: "+v2+(sh?" · Shifa: separate sheet":""):
+  "Add at least one branch to generate the sheets.";
+ $("saved").querySelectorAll("button").forEach(function(a){a.onclick=function(){
+  if(a.dataset.d){branches=branches.filter(function(b){return b.id!=a.dataset.d});renderSaved()}
+  else openForm(+a.dataset.e)}});
+}
+function openForm(id){
+ editId=id||null;
+ var b=branches.filter(function(x){return x.id===id})[0];
+ var used=branches.map(function(x){return x.name});
+ var o="";NAMES.forEach(function(n){if(b&&b.name===n||used.indexOf(n)<0)o+='<option>'+n+'</option>'});
+ $("br").innerHTML=o;
+ if(b){flags=JSON.parse(JSON.stringify(b.fl||{}));$("br").value=b.name;$("tx").value=b.text;$("v1").checked=b.veh===1;$("v2").checked=b.veh===2}
+ else{flags={};$("tx").value="";$("v1").checked=$("v2").checked=false}
+ $("form").style.display="grid";vnote();preview();$("tx").focus();
+}
+$("addBtn").onclick=function(){
+ if(branches.length>=NAMES.length)return;
+ openForm(null);
+};
+$("br").onchange=function(){vnote();preview()};
+$("tx").oninput=preview;
+$("v1").onchange=function(){if(this.checked)$("v2").checked=false};
+$("v2").onchange=function(){if(this.checked)$("v1").checked=false};
+$("cancel").onclick=function(){flags={};$("form").style.display="none"};
+$("save").onclick=function(){
+ var n=$("br").value,s=n==="Shifa",v=$("v1").checked?1:($("v2").checked?2:0);
+ if(!s&&!v){$("vnote").className="vnote";$("vnote").textContent="Please tick Vehicle 1 or Vehicle 2.";return}
+ if(!lines($("tx").value).length){$("vnote").className="vnote";$("vnote").textContent="Paste the order list first.";return}
+ var rec={id:editId||Date.now(),name:n,veh:s?0:v,text:$("tx").value,fl:JSON.parse(JSON.stringify(flags))};
+ if(editId)branches=branches.map(function(b){return b.id===editId?rec:b});else branches.push(rec);
+ flags={};$("form").style.display="none";renderSaved();
+};
+function group(title,list){
+ if(!list.length)return"";
+ var d=new Date().toLocaleDateString("en-GB");
+ var h='<div class="sheet"><h2><span>'+title+'</span><span>'+d+'</span></h2><div class="sg">',c=[[],[]],ht=[0,0];
+ list.forEach(function(b){var its=items(b.text,b.fl),k=ht[1]<ht[0]?1:0;c[k].push(box(b.name,its,false));ht[k]+=Math.max(5,its.length)+1});
+ return h+'<div class="col">'+c[0].join("")+'</div><div class="col">'+c[1].join("")+'</div></div></div>';
+}
+$("genBtn").onclick=function(){
+ var f=function(v){return branches.filter(function(b){return b.veh===v&&b.name!=="Shifa"})};
+ $("out").innerHTML=group("Vehicle 1",f(1))+group("Vehicle 2",f(2))+group("Shifa",branches.filter(function(b){return b.name==="Shifa"}));
+ $("out").style.display="block";$("outBar").hidden=false;$("genBar").hidden=true;$("editor").style.display="none";
+ window.scrollTo(0,0);
+};
+$("back").onclick=function(){$("out").style.display="none";$("outBar").hidden=true;$("genBar").hidden=false;$("editor").style.display="flex"};
+$("print").onclick=function(){window.print()};
+renderSaved();
+</script>
+</body>
+</html>
