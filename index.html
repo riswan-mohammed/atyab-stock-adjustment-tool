@@ -128,7 +128,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .tab:hover{color:var(--fg)}
 .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
 .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:520px){.tab{font-size:12px;padding:8px 2px;gap:4px;min-width:0}.tab svg{display:none}}
+@media(max-width:520px){.tab{font-size:12px;padding:8px 2px;gap:4px;min-width:0}.tab svg{display:none}.tab-link{font-size:13px;padding:8px}.tab-link svg{display:block}}
 .panel{display:flex;flex-direction:column;gap:16px}
 .sec{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 0 0}
 .ct{width:100%;border-collapse:collapse;font-size:13px}
@@ -143,6 +143,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .tablist{display:flex;gap:6px;flex:3;min-width:0}
 .tab-link{flex:1;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--accent);min-width:0}
 .tab-link:hover{background:var(--accent-soft);color:var(--accent)}
+@media(max-width:900px){.tabs{flex-wrap:wrap}.tablist{flex:1 1 100%}.tab-link{flex:1 1 40%}}
 .tab .tl-s{display:none}
 @media(max-width:520px){.tab .tl-f{display:none}.tab .tl-s{display:inline}}
 .btn.outline{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -224,7 +225,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 <body>
 <header class="hero">
   <div class="hero-in">
-    <span class="ver" id="ver" title="Version 1.0 · updated 14 Dec 2026">v1.0<small>14 Dec 2026</small></span>
+    <span class="ver" id="ver" title="Version 1.1 · updated 18 Dec 2026">v1.1<small>18 Dec 2026</small></span>
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg></div>
     <div>
       <h1 id="h1">Stock Adjustment Tool</h1>
@@ -240,7 +241,8 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
     <button class="tab" role="tab" id="tab-conv" data-tab="conv" aria-selected="false" tabindex="-1" aria-controls="panel-conv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg><span class="tl-f">Consumption → RESULT</span><span class="tl-s">Consumption</span></button>
     <button class="tab" role="tab" id="tab-diff" data-tab="diff" aria-selected="false" tabindex="-1" aria-controls="panel-diff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl-f">Stock Difference</span><span class="tl-s">Difference</span></button>
   </div>
-  <a class="tab tab-link" href="order-sheet.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><path d="M8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16"/><path d="M9 12h6M9 16h4"/></svg><span class="tl-f">Order Sheets ↗</span><span class="tl-s">Orders ↗</span></a>
+  <a class="tab tab-link" href="order-sheet.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><path d="M8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16"/><path d="M9 12h6M9 16h4"/></svg>Order Sheets ↗</a>
+  <a class="tab tab-link" href="branch-stock.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M9 9.5V20"/></svg>Branch Stock ↗</a>
   </div>
   <div class="panel" id="panel-stock" role="tabpanel" aria-labelledby="tab-stock">
   <nav class="steps" aria-label="Progress">
