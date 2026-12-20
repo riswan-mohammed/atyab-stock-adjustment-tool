@@ -225,7 +225,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 <body>
 <header class="hero">
   <div class="hero-in">
-    <span class="ver" id="ver" title="Version 1.1 · updated 18 Dec 2026">v1.1<small>18 Dec 2026</small></span>
+    <span class="ver" id="ver" title="Version 1.2 · updated 20 Dec 2026">v1.2<small>20 Dec 2026</small></span>
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg></div>
     <div>
       <h1 id="h1">Stock Adjustment Tool</h1>
@@ -282,6 +282,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
         <select id="swbranch"><option value="">Upload the SOFTWEAR report first</option></select>
       </label>
       <label class="chk" for="onlydiff"><input type="checkbox" id="onlydiff"> Leave out items with no difference in the download</label>
+      <label class="chk" for="addsys"><input type="checkbox" id="addsys"> Include items that have system stock but are missing from the manual file</label>
       <label class="chk" for="nt" id="nt-wrap" hidden><input type="checkbox" id="nt" checked> Non-Tabuk rules (6 items cleared to zero, 5 items adjusted)</label>
     </div>
     <div id="notice" style="margin-top:12px" hidden></div>
@@ -644,6 +645,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       if(r.diff===0)r.hide=true;
     });
   }
+  function addOn(){return $('addsys').checked;}
   var noUnit=0;     // items left out because the manual file has no unit for them
   var skipped={};   // codes with a blank quantity in the chosen branch column (menu items)
   function swRows(){
@@ -657,10 +659,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     sw.allRows.forEach(function(r){
       var v=r.vals[col];
       if(v===null||v===undefined||txt(v)===''){skipped[r.code]=1;return;}   /* blank quantity = menu item, ignored */
-      var u=unitMap[r.code]||'';
-      if(!u&&!(ntOn()&&NT_NEEDED[r.code])){noUnit++;return;}   /* no unit in the manual file = not a stock item here, left out (except items the non-Tabuk rules need) */
+      var u=unitMap[r.code]||'',sv=num(v),added=false;
+      if(!u){
+        /* not in the manual file at all: only listed when the tick is on and the system stock is not zero (plus or minus) */
+        if(addOn()&&r4(sv)!==0)added=true;
+        else if(!(ntOn()&&NT_NEEDED[r.code])){noUnit++;return;}   /* otherwise left out (except items the non-Tabuk rules need) */
+      }
       var su=(sw.unitCol>-1)?normUnit(r.vals[sw.unitCol]):'';
-      out.push({code:r.code,name:r.name,unit:su||u,sys:num(v)});
+      out.push({code:r.code,name:r.name,unit:su||u,sys:sv,added:added});
     });
     return out;
   }
@@ -682,7 +688,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       var m=map[s.code];
       var mq=m?m.qty:0;
       result.push({code:s.code,name:s.name,unit:s.unit,sys:s.sys,man:mq,diff:r4(mq-s.sys),
-        remark:m?'':'Not in manual sheet, counted as 0'});
+        added:!!s.added,
+        remark:m?'':(s.added?'Added from system stock, not in manual file (Manual counted as 0)':'Not in manual sheet, counted as 0')});
     });
     var done={};
     mrows.forEach(function(m){
@@ -719,7 +726,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       return;
     }
     res.hidden=false;
-    var up=result.filter(function(r){return !r.hide}),nhid=result.length-up.length;
+    var up=result.filter(function(r){return !r.hide}),nhid=result.length-up.length,nadd=up.filter(function(r){return r.added}).length;
     var nd=up.filter(function(r){return r.diff!==0}).length;
     var nr=result.filter(function(r){return r.remark}).length;
     var swr=swRows(),swn=swr.length;
@@ -738,7 +745,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       notice.hidden=false;
     }
     dl.disabled=false;
-    info.textContent=$('branch').value+' · '+(($('onlydiff').checked)?nd:up.length)+' rows in the download'+(nhid?' · '+nhid+' hidden (no system stock)':'')+(noUnit?' · '+noUnit+' items without a unit in the manual file left out':'');
+    info.textContent=$('branch').value+' · '+(($('onlydiff').checked)?nd:up.length)+' rows in the download'+(nhid?' · '+nhid+' hidden (no system stock)':'')+(nadd?' · '+nadd+' added from system stock':'')+(noUnit?' · '+noUnit+(noUnit>1?' items':' item')+' without a unit in the manual file left out'+(addOn()?' (no system stock)':''):'');
     drawTable();
   }
   function drawTable(){
@@ -819,6 +826,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   wireDrop('drop-sw','file-sw',onSW);
   $('branch').addEventListener('change',function(){autoPickSW();$('nt').checked=true;render();});
   $('nt').addEventListener('change',render);
+  $('addsys').addEventListener('change',render);
   $('swbranch').addEventListener('change',render);
   $('onlydiff').addEventListener('change',render);
   $('q').addEventListener('input',drawTable);
@@ -845,7 +853,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var vrow={};   /* result index -> row number in the viewing sheet */
     var vaoa=[['ITEM CODE','ITEM NAME','UNIT','SOFTWEAR','MANUAL','DIFFER','NOTE']];
     var vcode={};   /* item code -> row number in the viewing sheet */
-    result.forEach(function(r,i){vaoa.push([r.code,r.name,r.unit,r.sys,r.man,r.diff,r.calc||'']);vrow[i]=vaoa.length;vcode[r.code]=vaoa.length;});
+    result.forEach(function(r,i){vaoa.push([r.code,r.name,r.unit,r.sys,r.man,r.diff,[r.added?'Added from system stock, not in manual file':'',r.calc||''].filter(Boolean).join(' · ')]);vrow[i]=vaoa.length;vcode[r.code]=vaoa.length;});
     var wsv=XLSX.utils.aoa_to_sheet(vaoa);
     for(var i=1;i<vaoa.length;i++){
       var n=i+1,cv=wsv['A'+n];if(cv){cv.t='s';cv.z='@';}
